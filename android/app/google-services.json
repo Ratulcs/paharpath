@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "221748788535",
+    "project_id": "paharpath",
+    "storage_bucket": "paharpath.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:221748788535:android:b7b367a0d6a1e33a8beeb2",
+        "android_client_info": {
+          "package_name": "com.example.paharpath"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC0CMaeU17h_GpSSeQ12MSN0aO8dWPGMfI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

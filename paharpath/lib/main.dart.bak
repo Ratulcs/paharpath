@@ -1,0 +1,150 @@
+// ---------------- HOME SCREEN (places list with pagination) ----------------
+class HomeScreen extends StatefulWidget {
+  final User user;
+  const HomeScreen({super.key, required this.user});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  // Android emulator: 10.0.2.2 | real phone: laptop er IP (jemon 192.168.1.108)
+  static const String baseUrl = 'http://10.0.2.2:5000';
+
+  List<dynamic> places = [];
+  int page = 1;
+  int totalPages = 1;
+  bool loading = false;
+  String? error;
+  String? filterDistrict;
+
+  @override
+  void initState() {
+    super.initState();
+    fetchPlaces();
+  }
+
+  Future<void> fetchPlaces() async {
+    setState(() {
+      loading = true;
+      error = null;
+    });
+    try {
+      var url = '$baseUrl/api/places?page=$page&limit=5';
+      if (filterDistrict != null) url += '&district=$filterDistrict';
+      final res = await http
+          .get(Uri.parse(url))
+          .timeout(const Duration(seconds: 15));
+      if (res.statusCode == 200) {
+        final body = jsonDecode(res.body);
+        setState(() {
+          places = body['data'] ?? [];
+          totalPages = body['totalPages'] ?? 1;
+        });
+      } else {
+        setState(() => error = 'Server error (${res.statusCode})');
+      }
+    } catch (_) {
+      setState(() => error = 'Could not load places. Is the server running?');
+    }
+    if (mounted) setState(() => loading = false);
+  }
+
+  void goToPage(int p) {
+    setState(() => page = p);
+    fetchPlaces();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('PaharPath'),
+        backgroundColor: const Color(0xFF1B5E20),
+        foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            onPressed: () => FirebaseAuth.instance.signOut(),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: InputDecorator(
+              decoration: const InputDecoration(
+                labelText: 'Filter by district',
+                border: OutlineInputBorder(),
+                contentPadding:
+                    EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String?>(
+                  isExpanded: true,
+                  value: filterDistrict,
+                  hint: const Text('All districts'),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                        value: null, child: Text('All districts')),
+                    ...districts.map((d) =>
+                        DropdownMenuItem<String?>(value: d, child: Text(d))),
+                  ],
+                  onChanged: (v) {
+                    setState(() {
+                      filterDistrict = v;
+                      page = 1;
+                    });
+                    fetchPlaces();
+                  },
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: loading
+                ? const Center(child: CircularProgressIndicator())
+                : error != null
+                    ? Center(child: Text(error!))
+                    : ListView.builder(
+                        itemCount: places.length,
+                        itemBuilder: (context, i) {
+                          final p = places[i];
+                          return Card(
+                            margin: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 6),
+                            child: ListTile(
+                              title: Text(p['name'] ?? ''),
+                              subtitle: Text(
+                                  '${p['district']} • ${p['category']}\n${p['description'] ?? ''}'),
+                              isThreeLine: true,
+                              trailing: Text('৳${p['entryFee'] ?? 0}'),
+                            ),
+                          );
+                        },
+                      ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                ElevatedButton(
+                  onPressed: page > 1 && !loading ? () => goToPage(page - 1) : null,
+                  child: const Text('Prev'),
+                ),
+                Text('Page $page of $totalPages'),
+                ElevatedButton(
+                  onPressed:
+                      page < totalPages && !loading ? () => goToPage(page + 1) : null,
+                  child: const Text('Next'),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
