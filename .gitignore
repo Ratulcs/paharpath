@@ -44,5 +44,17 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# Local server secrets
+server/.env
+
 # Widget Preview related
 .widget_preview/
+
+.env
+server/.env
+node_modules/
+server/node_modules/
+.vscode/
+
+google-services.json
+**/google-services.json
